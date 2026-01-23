@@ -1,0 +1,106 @@
+You can have multiple threads in a single class in Java by either:
+
+Creating multiple Thread or Runnable instances inside the class
+Using the ExecutorService for better thread management
+
+Here’s a complete, runnable example showing both approaches.
+
+Example 1: Multiple Threads in One Class (Manual Thread Creation)
+Javapublic class MultiThreadExample {
+
+    // Task 1: Implements Runnable
+    static class TaskOne implements Runnable {
+        @Override
+        public void run() {
+            for (int i = 1; i <= 5; i++) {
+                System.out.println("Task One - Count: " + i);
+                try {
+                    Thread.sleep(500); // Simulate work
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    System.out.println("Task One interrupted");
+                }
+            }
+        }
+    }
+
+    // Task 2: Implements Runnable
+    static class TaskTwo implements Runnable {
+        @Override
+        public void run() {
+            for (char c = 'A'; c <= 'E'; c++) {
+                System.out.println("Task Two - Letter: " + c);
+                try {
+                    Thread.sleep(700); // Simulate work
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    System.out.println("Task Two interrupted");
+                }
+            }
+        }
+    }
+
+    public static void main(String[] args) {
+        // Create threads for each task
+        Thread thread1 = new Thread(new TaskOne());
+        Thread thread2 = new Thread(new TaskTwo());
+
+        // Start both threads
+        thread1.start();
+        thread2.start();
+
+        // Wait for both threads to finish
+        try {
+            thread1.join();
+            thread2.join();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            System.out.println("Main thread interrupted");
+        }
+
+        System.out.println("All tasks completed.");
+    }
+}
+
+
+Example 2: Multiple Threads Using ExecutorService (Recommended)
+Javaimport java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+public class MultiThreadExecutorExample {
+
+    public static void main(String[] args) {
+        // Create a thread pool with 2 threads
+        ExecutorService executor = Executors.newFixedThreadPool(2);
+
+        // Submit multiple tasks
+        executor.submit(() -> {
+            for (int i = 1; i <= 5; i++) {
+                System.out.println("Task One - Count: " + i);
+                try { Thread.sleep(500); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+            }
+        });
+
+        executor.submit(() -> {
+            for (char c = 'A'; c <= 'E'; c++) {
+                System.out.println("Task Two - Letter: " + c);
+                try { Thread.sleep(700); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+            }
+        });
+
+        // Shutdown executor after tasks complete
+        executor.shutdown();
+    }
+}
+
+
+Key Points
+
+Manual Threads: Good for small, simple cases.
+ExecutorService: Better for scalability, thread reuse, and resource management.
+Always handle InterruptedException properly.
+Use join() if you need to wait for threads to finish before continuing.
+
+
+If you want, I can also show you how to run multiple threads inside the same class without creating separate inner classes, which is useful for compact code.
+Do you want me to prepare that version?
