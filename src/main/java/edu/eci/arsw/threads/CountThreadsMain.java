@@ -7,18 +7,25 @@ package edu.eci.arsw.threads;
 
 /**
  *
- * @author hcadavid
+ * @author Diego & Juan
  */
 public class CountThreadsMain {
     
     public static void main(String a[]){
-        Thread t1 = new CountThread.FirstThread();
-        Thread t2 = new CountThread.SecondThread();
-        Thread t3 = new CountThread.ThirdThread();
-
-        t1.run();
-        t2.run();
-        t3.run();
+        // Creacion de los tres hilos con los rangos solicitados
+        CountThread t1 = new CountThread(0,99);
+        CountThread t2 = new CountThread(99,199);
+        CountThread t3 = new CountThread(200,299);
+        // Inicio de los hilos con strat()
+        System.out.println("Ejecucion con start");
+        t1.start();
+        t2.start();
+        t3.start();
+        // Inicio de los hilos con run()
+        //System.out.println("Ejecucion con run");
+        //t1.run();
+        //t2.run();
+        //t3.run();
     }
     
 }

@@ -16,11 +16,26 @@
 **Parte I - Introducción a Hilos en Java**
 
 1. De acuerdo con lo revisado en las lecturas, complete las clases CountThread, para que las mismas definan el ciclo de vida de un hilo que imprima por pantalla los números entre A y B.
+
+	La clase de 'CountThread' se completo creando dos numeros enteros para realizar el ciclo entre los numeros A y B, luego creando el constructor y por ultimo creando el ciclo 'for' entre los numeros previamente brindados.
+	![](img/primer_punto.png)
+
 2. Complete el método __main__ de la clase CountMainThreads para que:
 	1. Cree 3 hilos de tipo CountThread, asignándole al primero el intervalo [0..99], al segundo [99..199], y al tercero [200..299].
+
+			Se crearon tres 'CountThread' para que cada uno represente los intergvalos requeridos llamando a la clase de CountThread
+
 	2. Inicie los tres hilos con 'start()'.
+
+			Para el inicio de la ejecucion con start, se llama a los tres hilos con el metodo 'start()' donde en la ejecucion se ve que los resultados se establecen en un orden aleatorio, puesto que se ejecutan en paralelo y el orden no se garantiza.
+		![](img/start.png)
 	3. Ejecute y revise la salida por pantalla. 
+
+			Para la ejecucion con run, se llama a los mismos tres hilos ya creados sin que cree mas hilos, de donde en la ejecucion de run todo se ejecuta en el hilo principal, osea, en el main, de donde uno se ejecutara despues del otro, y asi, dandonos un resultado secuencial 
+		![](img/run.png)
+
 	4. Cambie el incio con 'start()' por 'run()'. Cómo cambia la salida?, por qué?.
+
 
 **Parte II - Ejercicio Black List Search**
 
@@ -50,11 +65,22 @@ Para 'refactorizar' este código, y hacer que explote la capacidad multi-núcleo
 
 1. Cree una clase de tipo Thread que represente el ciclo de vida de un hilo que haga la búsqueda de un segmento del conjunto de servidores disponibles. Agregue a dicha clase un método que permita 'preguntarle' a las instancias del mismo (los hilos) cuantas ocurrencias de servidores maliciosos ha encontrado o encontró.
 
+![](img/dos_punto_uno.png)
+
 2. Agregue al método 'checkHost' un parámetro entero N, correspondiente al número de hilos entre los que se va a realizar la búsqueda (recuerde tener en cuenta si N es par o impar!). Modifique el código de este método para que divida el espacio de búsqueda entre las N partes indicadas, y paralelice la búsqueda a través de N hilos. Haga que dicha función espere hasta que los N hilos terminen de resolver su respectivo sub-problema, agregue las ocurrencias encontradas por cada hilo a la lista que retorna el método, y entonces calcule (sumando el total de ocurrencuas encontradas por cada hilo) si el número de ocurrencias es mayor o igual a _BLACK_LIST_ALARM_COUNT_. Si se da este caso, al final se DEBE reportar el host como confiable o no confiable, y mostrar el listado con los números de las listas negras respectivas. Para lograr este comportamiento de 'espera' revise el método [join](https://docs.oracle.com/javase/tutorial/essential/concurrency/join.html) del API de concurrencia de Java. Tenga también en cuenta:
 
 	* Dentro del método checkHost Se debe mantener el LOG que informa, antes de retornar el resultado, el número de listas negras revisadas VS. el número de listas negras total (línea 60). Se debe garantizar que dicha información sea verídica bajo el nuevo esquema de procesamiento en paralelo planteado.
 
 	* Se sabe que el HOST 202.24.34.55 está reportado en listas negras de una forma más dispersa, y que el host 212.24.24.55 NO está en ninguna lista negra.
+
+	se reconstruye los metodos para que asi podamos lograr el analisis de los hilos quedando asi las clases :
+
+	1. Host Black List:
+![](img/hostuno.png)
+![](img/hostdos.png) 
+	2. Black List Search:
+![](img/Blacklist.png)
+
 
 
 **Parte II.I Para discutir la próxima clase (NO para implementar aún)**

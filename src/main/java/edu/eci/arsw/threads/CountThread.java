@@ -5,36 +5,23 @@
  */
 package edu.eci.arsw.threads;
 
-
 /**
  *
- * @author hcadavid
+ * @author Diego & Juan
  */
-public class CountThread{
-    public static class FirstThread extends Thread {
-        public void run(){
-            int i = 0;
-            while (i < 100){
-                System.out.println("Primer thread: " + i++);
-            }
-        }
+public class CountThread extends Thread{
+    private int firstNumber;
+    private int secondNumber;
+    // constructor para el rango de numeros
+    public CountThread(int firstNumber, int secondNumber){
+        this.firstNumber = firstNumber;
+        this.secondNumber = secondNumber;
     }
-
-    public static class SecondThread extends Thread {
-        public void run(){
-            int i = 99;
-            while (i < 200){
-                System.out.println("Segundo thread: " + i++);
-            }
-        }
-    }
-
-    public static class ThirdThread extends Thread {
-        public void run(){
-            int i = 200;
-            while (i < 300){
-                System.out.println("Tercer thread: " + i++);
-            }
+    // creamos el hilo y su cilo de vida
+    @Override
+    public void run(){
+        for(int i=firstNumber; i<= secondNumber; i++){
+            System.out.println(i);
         }
     }
 }
