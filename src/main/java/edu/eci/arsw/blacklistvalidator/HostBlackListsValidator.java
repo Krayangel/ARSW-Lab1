@@ -5,15 +5,19 @@
  */
 package edu.eci.arsw.blacklistvalidator;
 
-import edu.eci.arsw.spamkeywordsdatasource.HostBlacklistsDataSourceFacade;
+import java.util.ArrayList;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
+import edu.eci.arsw.spamkeywordsdatasource.BlackListSearcher;
+import edu.eci.arsw.spamkeywordsdatasource.HostBlacklistsDataSourceFacade;
+
 /**
  *
- * @author hcadavid
+ * @author Diego & Juan
  */
 public class HostBlackListsValidator {
 
@@ -29,42 +33,56 @@ public class HostBlackListsValidator {
      * @param ipaddress suspicious host's IP address.
      * @return  Blacklists numbers where the given host's IP address was found.
      */
-    public List<Integer> checkHost(String ipaddress){
-        
+    public List<Integer> checkHost(String ipaddress, int threads){
         LinkedList<Integer> blackListOcurrences=new LinkedList<>();
-        
-        int ocurrencesCount=0;
-        
         HostBlacklistsDataSourceFacade skds=HostBlacklistsDataSourceFacade.getInstance();
-        
-        int checkedListsCount=0;
-        
-        for (int i=0;i<skds.getRegisteredServersCount() && ocurrencesCount<BLACK_LIST_ALARM_COUNT;i++){
-            checkedListsCount++;
-            
-            if (skds.isInBlackListServer(i, ipaddress)){
-                
-                blackListOcurrences.add(i);
-                
-                ocurrencesCount++;
+        AtomicInteger globalOccurrences = new AtomicInteger(0); 
+        List<int[]> indexes = divideSegments(skds.getRegisteredServersCount(), threads);
+        ArrayList<BlackListSearcher> searchers = new ArrayList<>();
+        for (int[] pair : indexes) {
+            BlackListSearcher localThread = new BlackListSearcher(pair[0], pair[1], ipaddress, BLACK_LIST_ALARM_COUNT, globalOccurrences);
+            localThread.start();
+            searchers.add(localThread); 
+        }
+        for (BlackListSearcher s : searchers) {
+            try {
+                s.join();
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
             }
         }
-        
-        if (ocurrencesCount>=BLACK_LIST_ALARM_COUNT){
-            skds.reportAsNotTrustworthy(ipaddress);
+        int ocurrencesCount = 0;
+        int checkedListsCount = 0;
+        for (BlackListSearcher s : searchers) {
+            blackListOcurrences.addAll(s.getResultsIndexes());
+            ocurrencesCount += s.getResultsIndexes().size();
+            checkedListsCount += s.getCount();
         }
-        else{
+        if (ocurrencesCount >= BLACK_LIST_ALARM_COUNT) {
+            skds.reportAsNotTrustworthy(ipaddress);
+        } else {
             skds.reportAsTrustworthy(ipaddress);
-        }                
-        
-        LOG.log(Level.INFO, "Checked Black Lists:{0} of {1}", new Object[]{checkedListsCount, skds.getRegisteredServersCount()});
-        
+        }
+        LOG.log(Level.INFO, "Checked Black Lists:{0} of {1}",
+                new Object[]{checkedListsCount, skds.getRegisteredServersCount()});
         return blackListOcurrences;
     }
-    
-    
     private static final Logger LOG = Logger.getLogger(HostBlackListsValidator.class.getName());
-    
-    
-    
+    private static List<int[]> divideSegments(int L, int N) {
+        /*
+        L es la longitud total 
+        N es la cantidad de hilos
+        */
+        List<int[]> indexes = new ArrayList<>();
+        int base = L / N;
+        int rest = L % N;
+        int start = 0;
+        for (int i = 0; i < N; i++) {
+            int len = base + (i < rest ? 1 : 0);
+            int end = start + len;
+            indexes.add(new int[]{start, end});
+            start = end;
+        }
+        return indexes;
+    }
 }
