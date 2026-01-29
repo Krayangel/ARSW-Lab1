@@ -8,9 +8,11 @@ package edu.eci.arsw.blacklistvalidator;
 import java.util.ArrayList;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
+import edu.eci.arsw.spamkeywordsdatasource.BlackListSearcher;
 import edu.eci.arsw.spamkeywordsdatasource.HostBlacklistsDataSourceFacade;
 
 /**
@@ -31,54 +33,56 @@ public class HostBlackListsValidator {
      * @param ipaddress suspicious host's IP address.
      * @return  Blacklists numbers where the given host's IP address was found.
      */
-    public List<Integer> checkHost(String ipaddress, int n){
+    public List<Integer> checkHost(String ipaddress, int threads){
+        LinkedList<Integer> blackListOcurrences=new LinkedList<>();
         HostBlacklistsDataSourceFacade skds=HostBlacklistsDataSourceFacade.getInstance();
-        int listAmount = skds.getRegisteredServersCount();
-        List<int[]> result = new ArrayList<>();
-
-        int cocient = listAmount / n;
-        int residual = listAmount % n;
-
-        int start = 0;
-
-        for (int i = 0; i < n; i++) {
-            int size = cocient + (i < residual ? 1 : 0);
-            int end = start + size;
-            result.add(new int[]{start, end});
-            start = end;
+        AtomicInteger globalOccurrences = new AtomicInteger(0); 
+        List<int[]> indexes = divideSegments(skds.getRegisteredServersCount(), threads);
+        ArrayList<BlackListSearcher> searchers = new ArrayList<>();
+        for (int[] pair : indexes) {
+            BlackListSearcher localThread = new BlackListSearcher(pair[0], pair[1], ipaddress, BLACK_LIST_ALARM_COUNT, globalOccurrences);
+            localThread.start();
+            searchers.add(localThread); 
         }
-
-        LinkedList<BlackListSearcher> threadList = new LinkedList<>();
-        for (int i = 0; i < n;i++){
-            BlackListSearcher thread = new BlackListSearcher(result.get(i)[0],result.get(i)[1],ipaddress);
-            threadList.add(thread);
-            thread.start();
-        }
-
-        for (BlackListSearcher thread : threadList) {
+        for (BlackListSearcher s : searchers) {
             try {
-                thread.join();
+                s.join();
             } catch (InterruptedException e) {
-                e.printStackTrace();
+                Thread.currentThread().interrupt();
             }
         }
-
-        ArrayList<Integer> nFoundList = new ArrayList<>();
-        int ocurrences = 0;
-        for (int i = 0; i<n;i++){
-            BlackListSearcher thread = threadList.get(i);
-            ocurrences = ocurrences + thread.getOcurrences();
-            nFoundList.addAll(thread.getFoundList());
+        int ocurrencesCount = 0;
+        int checkedListsCount = 0;
+        for (BlackListSearcher s : searchers) {
+            blackListOcurrences.addAll(s.getResultsIndexes());
+            ocurrencesCount += s.getResultsIndexes().size();
+            checkedListsCount += s.getCount();
         }
-        if (ocurrences >= BLACK_LIST_ALARM_COUNT){
+        if (ocurrencesCount >= BLACK_LIST_ALARM_COUNT) {
             skds.reportAsNotTrustworthy(ipaddress);
-        }
-        else{
+        } else {
             skds.reportAsTrustworthy(ipaddress);
         }
-        LOG.log(Level.INFO, "Total ocurrencias encontradas: {0}", ocurrences);
-        LOG.log(Level.INFO, "Lista completa de ocurrencias: {0}", nFoundList);
-        return nFoundList;
+        LOG.log(Level.INFO, "Checked Black Lists:{0} of {1}",
+                new Object[]{checkedListsCount, skds.getRegisteredServersCount()});
+        return blackListOcurrences;
     }
     private static final Logger LOG = Logger.getLogger(HostBlackListsValidator.class.getName());
+    private static List<int[]> divideSegments(int L, int N) {
+        /*
+        L es la longitud total 
+        N es la cantidad de hilos
+        */
+        List<int[]> indexes = new ArrayList<>();
+        int base = L / N;
+        int rest = L % N;
+        int start = 0;
+        for (int i = 0; i < N; i++) {
+            int len = base + (i < rest ? 1 : 0);
+            int end = start + len;
+            indexes.add(new int[]{start, end});
+            start = end;
+        }
+        return indexes;
+    }
 }
