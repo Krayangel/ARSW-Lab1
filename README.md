@@ -104,13 +104,12 @@ Con lo anterior, y con los tiempos de ejecución dados, haga una gráfica de tie
 
 1. Here is the test code for the different amount of threads: 
 
-img/CodeTest.png
+![alt text](img/CodeTest.png)
 
 2. Terminal output and jVisualVM:
 
-![alt text](img/image.png)
-![alt text](img/image-1.png)
-
+![alt text](img/TerminalResult.png)
+![alt text](img/VisualVM.png)
 
 **Parte IV - Ejercicio Black List Search**
 
