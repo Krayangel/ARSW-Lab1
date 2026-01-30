@@ -3,6 +3,8 @@
 ### Arquitecturas de Software - ARSW
 ## Ejercicio Introducción al paralelismo - Hilos - Caso BlackListSearch
 
+## Integrantes: David Santiago Villadiego, Juan Esteban Lozano Cárdenas
+
 
 ### Dependencias:
 ####   Lecturas:
