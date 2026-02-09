@@ -21,7 +21,7 @@ import edu.eci.arsw.spamkeywordsdatasource.HostBlacklistsDataSourceFacade;
  */
 public class HostBlackListsValidator {
 
-    private static final int BLACK_LIST_ALARM_COUNT=5;
+    private static final int BLACK_LIST_ALARM_COUNT = 5;
     
     /**
      * Check the given host's IP address in all the available black lists,
@@ -33,24 +33,66 @@ public class HostBlackListsValidator {
      * @param ipaddress suspicious host's IP address.
      * @return  Blacklists numbers where the given host's IP address was found.
      */
-    public List<Integer> checkHost(String ipaddress, int threads){
-        LinkedList<Integer> blackListOcurrences=new LinkedList<>();
-        HostBlacklistsDataSourceFacade skds=HostBlacklistsDataSourceFacade.getInstance();
+    public List<Integer> checkHost(String ipaddress, int threads) {
+        LinkedList<Integer> blackListOcurrences = new LinkedList<>();
+        HostBlacklistsDataSourceFacade skds = HostBlacklistsDataSourceFacade.getInstance();
         AtomicInteger globalOccurrences = new AtomicInteger(0); 
         List<int[]> indexes = divideSegments(skds.getRegisteredServersCount(), threads);
         ArrayList<BlackListSearcher> searchers = new ArrayList<>();
+        
+        // Crear e iniciar todos los hilos
         for (int[] pair : indexes) {
-            BlackListSearcher localThread = new BlackListSearcher(pair[0], pair[1], ipaddress, BLACK_LIST_ALARM_COUNT, globalOccurrences);
+            BlackListSearcher localThread = new BlackListSearcher(pair[0], pair[1], 
+                    ipaddress, BLACK_LIST_ALARM_COUNT, globalOccurrences);
             localThread.start();
             searchers.add(localThread); 
         }
+        
+        // Monitorear continuamente si se alcanzó el límite
+        boolean limitReached = false;
+        while (!limitReached) {
+            try {
+                Thread.sleep(10); // Pequeña pausa para no consumir CPU
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                break;
+            }
+            
+            if (globalOccurrences.get() >= BLACK_LIST_ALARM_COUNT) {
+                limitReached = true;
+                // Detener todos los hilos
+                for (BlackListSearcher searcher : searchers) {
+                    searcher.stopSearch();
+                }
+                break;
+            }
+            
+            // Verificar si todos los hilos terminaron por sí solos
+            boolean allFinished = true;
+            for (BlackListSearcher searcher : searchers) {
+                if (searcher.isAlive()) {
+                    allFinished = false;
+                    break;
+                }
+            }
+            if (allFinished) {
+                break;
+            }
+        }
+        
+        // Esperar a que todos los hilos terminen (con timeout)
         for (BlackListSearcher s : searchers) {
             try {
-                s.join();
+                s.join(1000); // Timeout de 1 segundo
+                if (s.isAlive()) {
+                    s.interrupt(); // Forzar interrupción si no termina
+                }
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
             }
         }
+        
+        // Recolectar resultados
         int ocurrencesCount = 0;
         int checkedListsCount = 0;
         for (BlackListSearcher s : searchers) {
@@ -58,16 +100,22 @@ public class HostBlackListsValidator {
             ocurrencesCount += s.getResultsIndexes().size();
             checkedListsCount += s.getCount();
         }
+        
+        // Reportar resultados
         if (ocurrencesCount >= BLACK_LIST_ALARM_COUNT) {
             skds.reportAsNotTrustworthy(ipaddress);
         } else {
             skds.reportAsTrustworthy(ipaddress);
         }
+        
         LOG.log(Level.INFO, "Checked Black Lists:{0} of {1}",
                 new Object[]{checkedListsCount, skds.getRegisteredServersCount()});
+        
         return blackListOcurrences;
     }
+    
     private static final Logger LOG = Logger.getLogger(HostBlackListsValidator.class.getName());
+    
     private static List<int[]> divideSegments(int L, int N) {
         /*
         L es la longitud total 
